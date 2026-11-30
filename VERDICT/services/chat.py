@@ -5,7 +5,7 @@ Nothing in this file draws UI. The ui/ folder calls these functions.
 
 import streamlit as st
 
-from ai.client import DEFAULT_MODEL, GeminiError, stream_reply
+from ai.client import DEFAULT_MODEL, AIError, stream_reply
 from ai.prompts.verdict import VERDICT_SYSTEM_PROMPT
 from services.citations import extract_citations
 from services.rag import build_context
@@ -49,7 +49,7 @@ CATEGORY_OPTIONS = [
     "Personal / Family",
 ]
 
-MAX_HISTORY_MESSAGES = 20  # how many past messages Gemini sees
+MAX_HISTORY_MESSAGES = 20  # how many past messages the model sees
 
 
 # ---------- Session state ----------
@@ -71,7 +71,7 @@ def add_user_message(content, context=""):
     """Add a user message to the history, with optional hidden context for the model.
 
     The context (category, attached document) is stored with the message so
-    Gemini still sees it in later follow-up questions. It is never displayed.
+    the model still sees it in later follow-up questions. It is never displayed.
     """
     message = {"role": "user", "content": content}
     if context:
@@ -153,7 +153,7 @@ def needs_reply():
 
 
 def conversation_history():
-    """The recent messages Gemini should see: no error notices, starting with a user turn."""
+    """The recent messages the model should see: no error notices, starting with a user turn."""
     history = [m for m in st.session_state.messages if not m.get("error")]
     history = history[-MAX_HISTORY_MESSAGES:]
     while history and history[0]["role"] != "user":
@@ -162,7 +162,7 @@ def conversation_history():
 
 
 def reply_stream():
-    """Gemini's answer to the latest user message, grounded in Philippine-law RAG."""
+    """The AI's answer to the latest user message, grounded in Philippine-law RAG."""
     history = conversation_history()
     latest = next((m for m in reversed(history) if m["role"] == "user"), None)
     rag_context = ""
@@ -187,7 +187,7 @@ def save_reply(reply):
 
 
 def save_error(error):
-    """Store an error notice. It is shown in the chat but never sent back to Gemini."""
+    """Store an error notice. It is shown in the chat but never sent back to the model."""
     st.session_state.messages.append(
         {"role": "assistant", "content": f"⚠️ {error}", "error": True}
     )

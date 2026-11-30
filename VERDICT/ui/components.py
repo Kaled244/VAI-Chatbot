@@ -1,10 +1,24 @@
 """UI pieces for VERDICT. Each function draws one part of the page."""
 
 import html
+from pathlib import Path
 
 import streamlit as st
+from PIL import Image
 
 from services import chat, documents, export
+
+# ---------- Image Loading ----------
+# Define the paths to your local images
+BASE_DIR = Path(__file__).parent
+LOGO_PATH = BASE_DIR / "image" / "VAI-Logo.png"
+HIROMI_PATH = BASE_DIR / "image" / "Hiromi3d.png"
+
+# Load the Hiromi image for the chat avatar
+try:
+    HIROMI_AVATAR = Image.open(HIROMI_PATH)
+except FileNotFoundError:
+    HIROMI_AVATAR = "⚖️" # Fallback if image is missing
 
 SUGGESTED_QUESTIONS = [
     ("I was fired without notice.", "I was terminated without notice. What are my rights?", "sq_terminated"),
@@ -18,17 +32,26 @@ SUGGESTED_QUESTIONS = [
 def render_header():
     """Logo, title, Clear and Settings buttons, and the settings panel."""
     col_title, col_btn1, col_btn2 = st.columns([5.5, 1.3, 1.1])
+    
     with col_title:
-        st.markdown(
-            "<div class='verdict-brand'>"
-            "<div class='verdict-logo'>⚖️</div>"
-            "<div>"
-            "<div class='verdict-title'>VERDICT</div>"
-            "<div class='verdict-subtitle'>\"I keep my eyes open.\"</div>"
-            "</div>"
-            "</div>",
-            unsafe_allow_html=True,
-        )
+        # Use Streamlit's column layout to place the image and text side-by-side
+        img_col, text_col = st.columns([1, 8])
+        with img_col:
+            try:
+                st.image(LOGO_PATH, use_container_width=True)
+            except FileNotFoundError:
+                st.write("⚖️") # Fallback
+        with text_col:
+            st.markdown(
+                "<div class='verdict-brand'>"
+                "<div>"
+                "<div class='verdict-title'>VERDICT</div>"
+                "<div class='verdict-subtitle'>\"I keep my eyes open.\"</div>"
+                "</div>"
+                "</div>",
+                unsafe_allow_html=True,
+            )
+            
     with col_btn1:
         if st.button("Clear the Record", use_container_width=True, key="header_clear"):
             chat.clear_conversation()
@@ -44,7 +67,7 @@ def render_header():
 
 
 def render_settings():
-    """Settings panel: lets the user change the Gemini model."""
+    """Settings panel: lets the user change the AI model."""
     with st.container(border=True):
         st.markdown("<div class='nav-label'>Settings</div>", unsafe_allow_html=True)
         new_model = st.text_input("Model name", value=st.session_state.model_name, key="settings_model")
@@ -84,7 +107,6 @@ def render_navigation():
         "I provide legal information, not legal advice. I am not your attorney. "
         "For matters that carry real weight, retain a licensed Philippine lawyer."
     )
-
 
 # ---------- Middle column ----------
 
@@ -129,7 +151,8 @@ def render_chat():
                 unsafe_allow_html=True,
             )
         for msg in st.session_state.messages:
-            avatar = "🔨" if msg["role"] == "assistant" else "👤"
+            # Use the Hiromi image for assistant, standard emoji for user
+            avatar = HIROMI_AVATAR if msg["role"] == "assistant" else "👤"
             with st.chat_message(msg["role"], avatar=avatar):
                 st.markdown(msg["content"])
 
@@ -151,14 +174,14 @@ def _hide_when_started(stream, status):
 
 
 def render_streaming_reply(history):
-    """Show Gemini's answer word by word inside the chat history, then save it."""
+    """Show the AI's answer word by word inside the chat history, then save it."""
     with history:
-        with st.chat_message("assistant", avatar="🔨"):
+        with st.chat_message("assistant", avatar=HIROMI_AVATAR):
             status = st.empty()
             status.caption("Reviewing the facts...")
             try:
                 reply = st.write_stream(_hide_when_started(chat.reply_stream(), status))
-            except chat.GeminiError as error:
+            except chat.AIError as error:
                 chat.save_error(error)
                 return
     chat.save_reply(reply)

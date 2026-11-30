@@ -3,7 +3,7 @@
 This file only wires the parts together:
     ui/        what the user sees
     services/  chat logic and session state
-    ai/        Gemini client and prompts
+    ai/        AI client and prompts
 """
 
 import streamlit as st
@@ -23,7 +23,7 @@ st.set_page_config(
 apply_theme()
 
 if not has_api_key():
-    st.error("⚠️ GEMINI_API_KEY not found. Please add it to your .env file.")
+    st.error("⚠️ AIKI_API_KEY not found. Please add it to your .env file.")
     st.stop()
 
 chat.init_session_state()
