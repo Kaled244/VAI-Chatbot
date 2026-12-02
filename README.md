@@ -65,7 +65,7 @@ From the repository root:
 ```powershell
 cd VERDICT
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
